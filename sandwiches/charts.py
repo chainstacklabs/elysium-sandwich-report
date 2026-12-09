@@ -88,7 +88,8 @@ def _frame(columns, series, *, axis, band, events, height, label):
 def stacked_area(columns, series, label, *, axis, band=None, events=(), height=260, tip=str, tip_key=None):
     """Stacked areas for many time points (hours), first series at the bottom on the shared baseline.
     Points sit at the middle of each column and are joined by straight lines. Each band is filled from its top boundary
-    down to the baseline and the bands below paint over it, so neighbouring colors meet with no seam or gap. A transparent strip per column carries the hover text with every value."""
+    down to the baseline and the bands below paint over it, so neighbouring colors meet with no seam or gap.
+    A transparent strip per column carries the hover text with every value."""
     out, keys, totals, ml, mr, mt, bw, y = _frame(
         columns, series, axis=axis, band=band, events=events, height=height, label=label
     )
