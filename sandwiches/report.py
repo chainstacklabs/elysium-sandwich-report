@@ -307,8 +307,9 @@ def build():
 <header>
 <h1>Sandwich attacks on Elysium</h1>
 <p class="standfirst">Elysium opened as a private mainnet with early-access trading and went public on
-{at(PUBLIC_LAUNCH)}. Bots have run more than {n(len(rows) // 1000 * 1000)} sandwiches since the private launch.
-After the public launch, the rate fell from about {approx(rate_before)} sandwiches an hour to about {approx(rate_after)}.</p>
+{at(PUBLIC_LAUNCH)}. From the private launch to {at(d.head["ts"])}, bots ran more than
+{n(len(rows) // 1000 * 1000)} sandwiches. After the public launch, the rate fell from about
+{approx(rate_before)} sandwiches an hour to about {approx(rate_after)}.</p>
 <dl class="key">
 <div><dt>Data</dt><dd>Every Elysium mainnet block up to {block(d.head["block"], "block")}
 ({at(d.head["ts"])}). Times are UTC</dd></div>
@@ -338,7 +339,9 @@ after gas</dd></div>
 
     tiles = "\n".join(
         [
-            tile("Victims lost", usd(loss), f"{hype(loss_hype)} HYPE<br>median sandwich: {pct(median_pct)} of the trade"),
+            tile(
+                "Victims lost", usd(loss), f"{hype(loss_hype)} HYPE<br>median sandwich: {pct(median_pct)} of the trade"
+            ),
             tile("Bots kept, after gas", usd(profit), f"{hype(profit_hype)} HYPE<br>{kept_pct} of the loss"),
             tile(
                 "Value of sandwiched trades",
@@ -348,7 +351,7 @@ after gas</dd></div>
             tile(
                 "After public launch",
                 usd(after_loss),
-                f"lost in {n(len(after))} sandwiches<br>since {at(PUBLIC_LAUNCH)}",
+                f"lost in {n(len(after))} sandwiches<br>{at(PUBLIC_LAUNCH)} to {at(d.head['ts'])}",
             ),
         ]
     )
@@ -364,13 +367,20 @@ after gas</dd></div>
     if a_same:
         timeline.append((a_same, f"{opref(A)} starts putting its buy, the victim and its sell in one block."))
     if low is not None:
-        timeline.append((hour_start(before[low]), f"Losses fall under {usd(low_cap)} an hour and stay there."))
+        timeline.append(
+            (
+                hour_start(before[low]),
+                f"Losses fall under {usd(low_cap)} an hour and stay there to the end of the data.",
+            )
+        )
     timeline.append((PUBLIC_LAUNCH, f"Public launch. {opref(A)} stops at {when(op[A]['last'], '%H:%M')}."))
     route_day = defaultdict(lambda: [0.0, 0.0])  # [inbox, sequencer] losses per day
     for s in rows:
         route_day[s["day"]][s["victims"][0].get("path") != "inbox"] += s["loss_usd"]
     days_seen = sorted(route_day)
-    switch = next((x for i, x in enumerate(days_seen) if all(route_day[y][1] > route_day[y][0] for y in days_seen[i:])), None)
+    switch = next(
+        (x for i, x in enumerate(days_seen) if all(route_day[y][1] > route_day[y][0] for y in days_seen[i:])), None
+    )
     if switch and switch != days_seen[0]:
         start = min(s["t"] for s in rows if s["day"] == switch and s["victims"][0].get("path") != "inbox")
         timeline.append(
@@ -382,7 +392,8 @@ after gas</dd></div>
 <div class="tiles">
 {tiles}
 </div>
-<p class="lead">{", ".join(opref(o) for o in ops[:2])} and {opref(ops[2])} caused {top3} of the losses. Victims who traded through one trading-bot router, {addr(top_app[0])}, lost {app_share} of the
+<p class="lead">{", ".join(opref(o) for o in ops[:2])} and {opref(ops[2])} caused {top3} of the losses.
+Victims who traded through one trading-bot router, {addr(top_app[0])}, lost {app_share} of the
 total. The timeline follows {opref(A)}: it alone caused {a_share}
 of the losses{more_than_three}.</p>
 <ol class="events">
@@ -432,7 +443,11 @@ tokens, a loss of {hype(loss_h)} HYPE.</p>{tx(victim, short(victim))}</li>
     tip_ok = sum(1 for s in rows if s["tier"] == "A" and s["tip_signature"])
     same_n = tiers_n["A"] + tiers_n["B"]
     paired = sum(1 for s in rows if s["tier"] != "C" and s["signed_together"])
-    paired_text = "In every same-block sandwich" if paired == same_n else f"In {pct(100 * paired / same_n)} of same-block sandwiches"
+    paired_text = (
+        "In every same-block sandwich"
+        if paired == same_n
+        else f"In {pct(100 * paired / same_n)} of same-block sandwiches"
+    )
     by_path = {"inbox": [], "sequencer": []}
     for s in rows:
         by_path[s["victims"][0].get("path", "sequencer")].append(s)
@@ -501,17 +516,23 @@ Anyone can read it there.</p>{msg_link}</li>
 price{lost_text}.</p>{tx(v["tx"], short(v["tx"]))}</li>
 <li><p><b>4. Bot sells</b> {ex["seconds"]} s after its buy{kept_text}.</p>{sell}</li>
 </ol>"""
-        inbox_fig = '<div id="inbox-example">' + figure(
-            "Through the inbox: the bot bought as soon as the victim's buy appeared on HyperEVM",
-            "This is how the chain works: Elysium is an Arbitrum Nitro chain, and instead of sending a transaction to "
-            "the sequencer, anyone can send it through the inbox on HyperEVM, Elysium's parent chain. The sequencer "
-            "executes it seconds later; until then the trade is public on HyperEVM. "
-            f"In {pct(100 * len(proven) / len(by_path['inbox']))} of sandwiches with a victim's buy sent this way, the "
-            "bot bought after the victim's message appeared on HyperEVM (or in the same second), a median of "
-            f"{statistics.median(leads):g} s later.{inbox_unknown_text} "
-            f"Example from {at(front_ts)}, {d.pool_label(ex['pool'])}:",
-            steps,
-        ) + "</div>"
+        inbox_fig = (
+            '<div id="inbox-example">'
+            + figure(
+                "Through the inbox: the bot bought as soon as the victim's buy appeared on HyperEVM",
+                "This is how the chain works: Elysium is an Arbitrum Nitro chain, and instead of sending a transaction "
+                "to the sequencer, anyone can send it through the inbox on HyperEVM, Elysium's parent chain. "
+                "The sequencer "
+                "executes it seconds later; until then the trade is public on HyperEVM. "
+                f"In {pct(100 * len(proven) / len(by_path['inbox']))} of sandwiches with a victim's buy sent this way, "
+                "the "
+                "bot bought after the victim's message appeared on HyperEVM (or in the same second), a median of "
+                f"{statistics.median(leads):g} s later.{inbox_unknown_text} "
+                f"Example from {at(front_ts)}, {d.pool_label(ex['pool'])}:",
+                steps,
+            )
+            + "</div>"
+        )
 
     example = f"""
 <section id="example"><h2>What does a sandwich look like?</h2>
@@ -625,7 +646,8 @@ ways.</p>
         hourly_title = "Victims' losses per hour"
     hourly_fig = figure(
         hourly_title,
-        f"Victims' losses per hour, by how the victim's buy reached Elysium.{shaded} Victims who sent their buy through the "
+        f"Victims' losses per hour, by how the victim's buy reached Elysium.{shaded} "
+        "Victims who sent their buy through the "
         f"inbox on HyperEVM lost {inbox_share} of the total. On the worst day, {day(peak)}, sandwiched trades were "
         f"{pct(share_peak)} of all HYPE traded on Elysium.",
         hourly,
@@ -700,8 +722,8 @@ ways.</p>
     )
     after_ops = Counter(s["operator"] for s in after)
     after_ops_text = (
-        f'<p class="dek">After the public launch, {n(len(after_ops))} operators were still active. Their shares of '
-        "the sandwiches since then: "
+        f'<p class="dek">From the public launch to {at(d.head["ts"])}, {n(len(after_ops))} operators were active. '
+        "Their shares of those sandwiches: "
         + ", ".join(
             f"{opref(o) if o in name else addr(o)} {pct(100 * k / len(after))}" for o, k in after_ops.most_common()
         )
@@ -973,9 +995,16 @@ to trade. {botless_text}<i>Largest sandwich</i> links the bot's buy, the victim'
         ],
     )
     check = load("handcheck.json", None)
+    lost_in = (
+        "every one"
+        if check and check["victim_lost"] == check["checked"]
+        else pct(100 * check["victim_lost"] / check["checked"])
+        if check
+        else ""
+    )
     check_text = (
         f" In a random sample of {n(check['checked'])} sandwiches counted without a proof of their own, the victim "
-        f"lost in {'every one' if check['victim_lost'] == check['checked'] else pct(100 * check['victim_lost'] / check['checked'])} and the bot also profited in "
+        f"lost in {lost_in} and the bot also profited in "
         f"{pct(100 * check['bot_profited'] / check['checked'])}."
         if check
         else ""
@@ -993,13 +1022,17 @@ free.</li>
 <li>A buy, then others buying, then a sell is also what an ordinary trader does. What makes it a sandwich is that the
 bot knew the victim's transaction before it landed. {pct(100 * proven_n / len(d.all))} of matches carry their own proof
 of that (a match can carry more than one):<ul>
-<li><b>Minimum hit:</b> {pct(100 * by_proof["limit"] / len(d.all))} of matches. The victim received just above an amount written in its own
+<li><b>Minimum hit:</b> {pct(100 * by_proof["limit"] / len(d.all))} of matches.
+The victim received just above an amount written in its own
 transaction (by at most 0.01%): its minimum output, which the bot's buy was sized to reach. Ordinary buys in the same
-pools show this about {CHANCE:.1%} of the time. An output exactly equal to such an amount is an exact-output trade and does
+pools show this about {CHANCE:.1%} of the time.
+An output exactly equal to such an amount is an exact-output trade and does
 not count.</li>
-<li><b>Ordered by tip:</b> {pct(100 * by_proof["order"] / len(d.all))}. In one block, the bot's buy pays a higher tip than the victim and
+<li><b>Ordered by tip:</b> {pct(100 * by_proof["order"] / len(d.all))}.
+In one block, the bot's buy pays a higher tip than the victim and
 its sell no more than the victim.</li>
-<li><b>Inbox:</b> {pct(100 * by_proof["inbox"] / len(d.all))}. The victim's buy was waiting in the inbox on HyperEVM before the bot
+<li><b>Inbox:</b> {pct(100 * by_proof["inbox"] / len(d.all))}.
+The victim's buy was waiting in the inbox on HyperEVM before the bot
 bought.</li></ul></li>
 <li>Proofs also fire by chance, on about {CHANCE:.1%} of ordinary buys, so one proven match proves nothing. A match
 counts when its operator is proven. An operator is proven in one of three ways:<ul>
@@ -1038,7 +1071,8 @@ in order, without the bot's buy, with <code>eth_simulateV1</code> on the state j
 victim's result is compared with what it really received.</li>
 <li id="unmeasured"><b>Not measured:</b> {unmeasured_pct} of sandwiches.
 {pct(100 * len(no_price) / len(rows))} are in pools of two tokens with neither HYPE nor USDC, so their loss has no
-price; for the other {pct(100 * (len(unmeasured) - len(no_price)) / len(rows))} the re-run failed, had more than 40 transactions to replay, or its result could
+price; for the other {pct(100 * (len(unmeasured) - len(no_price)) / len(rows))} the re-run failed,
+had more than 40 transactions to replay, or its result could
 not be valued. They count as zero, so the
 totals are a floor.</li>
 <li><b>Bots kept:</b> both bot transactions are traced with <code>debug_traceTransaction</code>, summing every HYPE,

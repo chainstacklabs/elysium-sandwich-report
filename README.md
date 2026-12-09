@@ -18,6 +18,7 @@
 opened as a private mainnet with early-access trading and went public on Nov 9, 2026. Bots
 [sandwiched](https://ethereum.org/en/developers/docs/mev/#mev-examples-sandwich-trading) thousands of trades, almost
 all before the public launch. This repository measures who did it and what the victims lost, from chain data alone.
+The data covers every block up to Nov 12, 2026 at 23:59 UTC, and the report is not updated after that.
 
 **Read the report:** [chainstacklabs.github.io/elysium-sandwich-report](https://chainstacklabs.github.io/elysium-sandwich-report/)
 
