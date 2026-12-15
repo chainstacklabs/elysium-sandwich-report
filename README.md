@@ -31,8 +31,8 @@ The data covers every block up to Nov 12, 2026 at 23:59 UTC, and the report is n
 
 ## Run
 
-Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), an Elysium mainnet archive endpoint with `debug_*` methods and
-a HyperEVM endpoint with full log history.
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), an Elysium mainnet archive endpoint with `debug_*` and
+`eth_simulateV1` methods and a HyperEVM endpoint with full log history.
 
 ```bash
 export ELYSIUM_RPC_URL=https://...
