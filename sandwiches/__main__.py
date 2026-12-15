@@ -44,6 +44,8 @@ if __name__ == "__main__":
     for step in steps:
         if step not in STEPS:
             sys.exit(f"unknown step {step!r}; steps: {', '.join(STEPS)}")
+    if steps[0] != "scan" and load("head.json") is None:
+        sys.exit("No cache yet: run `python -m sandwiches` with no step first to build it.")
     for step in steps:
         print(f"== {step}", flush=True)
         STEPS[step]()
