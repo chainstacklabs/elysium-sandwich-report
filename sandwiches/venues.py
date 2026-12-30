@@ -1,9 +1,9 @@
-"""Count swap events of other AMM formats over the whole chain, to show what the Uniswap-shaped scan misses."""
+"""Count swap events of other AMM formats up to the report's last block, to show what the Uniswap-shaped scan misses."""
 
 from collections import Counter
 
 from . import rpc
-from .chain import BIN_SWAP, LB_SWAP, save
+from .chain import BIN_SWAP, LB_SWAP, load, save
 from .scan import chunks, rows
 
 FORMATS = {
@@ -25,7 +25,7 @@ def run():
     for r in rows():  # Uniswap-shaped swaps are already in the cache
         if r.get("venue") in ("v4", "v2v3") and "pool" in r:
             counts["Uniswap V4" if r["venue"] == "v4" else "Uniswap V2/V3"] += 1
-    for start, end, _ in chunks(rpc.head()):
+    for start, end, _ in chunks(load("head.json")["block"]):  # the report's last block, not the chain's
         for log in rpc.logs(start, end, [list(FORMATS)]):
             counts[FORMATS[log["topics"][0]]] += 1
     save("venues.json", dict(counts))
